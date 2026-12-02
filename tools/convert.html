@@ -1,1 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>题库转换工具 · Excel → questions.js</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+       background:#f5f6f8;color:#1f2328;margin:0;padding:24px 16px;line-height:1.6}
+  .wrap{max-width:760px;margin:0 auto}
+  h1{font-size:18px;margin:0 0 6px}
+  p.sub{color:#6b7280;font-size:13px;margin:0 0 18px}
+  .box{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px;margin-bottom:14px}
+  input[type=file]{display:block;margin:8px 0}
+  button{font:inherit;font-size:14px;padding:9px 16px;border-radius:9px;border:1px solid #e5e7eb;
+         background:#fff;cursor:pointer}
+  button.primary{background:#1a73e8;border-color:#1a73e8;color:#fff}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  pre{background:#f7f9fc;border:1px solid #e5e7eb;border-radius:8px;padding:10px;
+      overflow:auto;font-size:12px;max-height:300px}
+  .stat{font-size:13px;color:#374151}
+  .ok{color:#16a34a}.err{color:#dc2626}
+  code{background:#eef0f3;padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Excel 题库 → questions.js</h1>
+  <p class="sub">在本地浏览器完成转换，文件不会上传到任何服务器。转换后把 questions.js 上传到仓库的 <code>data/</code> 目录。</p>
 
+  <div class="box">
+    <label><b>1. 选择题库文件</b></label>
+    <input id="file" type="file" accept=".xlsx,.xls">
+    <div class="stat" id="stat">尚未选择文件</div>
+  </div>
+
+  <div class="box">
+    <b>2. 预览</b>
+    <div class="stat" id="preview">—</div>
+  </div>
+
+  <div class="box">
+    <b>3. 下载</b><br>
+    <button id="dl" class="primary" disabled>下载 questions.js</button>
+    <span class="stat" id="dlInfo"></span>
+  </div>
+</div>
+
+<script>
+(function(){
+  var fileInput = document.getElementById('file');
+  var stat = document.getElementById('stat');
+  var preview = document.getElementById('preview');
+  var dl = document.getElementById('dl');
+  var dlInfo = document.getElementById('dlInfo');
+  var items = [];
+  var jsText = '';
+
+  function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+
+  fileInput.addEventListener('change', function(){
+    var f = fileInput.files && fileInput.files[0];
+    if(!f) return;
+    items = []; jsText = ''; dl.disabled = true;
+    stat.textContent = '正在读取 ' + f.name + ' …';
+    var reader = new FileReader();
+    reader.onload = function(e){
+      try{
+        var wb = XLSX.read(new Uint8Array(e.target.result), {type:'array'});
+        parseWorkbook(wb);
+      }catch(err){
+        stat.innerHTML = '<span class="err">解析失败：' + esc(err.message) + '</span>';
+      }
+    };
+    reader.readAsArrayBuffer(f);
+  });
+
+  function parseWorkbook(wb){
+    var total = 0, detail = [], id = 1;
+
+    wb.SheetNames.forEach(function(sheetName){
+      var ws = wb.Sheets[sheetName];
+      var aoa = XLSX.utils.sheet_to_json(ws, {header:1, defval:'', blankrows:false});
+      if(!aoa.length) return;
+
+      var hi = -1;
+      for(var i=0;i<aoa.length;i++){
+        if(aoa[i].some(function(c){ return String(c).indexOf('题目') !== -1; })){ hi = i; break; }
+      }
+      if(hi === -1){
+        detail.push(sheetName + '：未找到“题目”表头，已跳过');
+        return;
+      }
+
+      var header = aoa[hi].map(function(c){ return String(c).trim(); });
+      var col = { type:-1, q:-1, ans:-1, dept:-1, opts:[] };
+      header.forEach(function(h, i){
+        if(/题型/.test(h)) col.type = i;
+        else if(/题目|试题|题干/.test(h)) col.q = i;
+        else if(/答案/.test(h)) col.ans = i;
+        else if(/出题部门|部门/.test(h)) col.dept = i;
+        else if(/选项/.test(h)) col.opts.push(i);
+      });
+      col.opts.sort(function(a,b){ return a-b; });
+
+      var count = 0;
+      for(var r = hi+1; r < aoa.length; r++){
+        var row = aoa[r];
+        var question = String(row[col.q] == null ? '' : row[col.q]).trim();
+        if(!question) continue;
+
+        var options = [];
+        col.opts.forEach(function(ci, k){
+          var text = String(row[ci] == null ? '' : row[ci]).trim();
+          if(text) options.push({ key: String.fromCharCode(65+k), text: text });
+        });
+
+        items.push({
+          id: id++,
+          sheet: sheetName,
+          type: String(row[col.type] == null ? '' : row[col.type]).trim() || sheetName,
+          question: question,
+          options: options,
+          answer: String(row[col.ans] == null ? '' : row[col.ans]).trim(),
+          dept: col.dept >= 0 ? String(row[col.dept] == null ? '' : row[col.dept]).trim() : ''
+        });
+        count++;
+      }
+      total += count;
+      detail.push(sheetName + '：' + count + ' 题');
+    });
+
+    stat.innerHTML = '<span class="ok">解析完成，共 ' + total + ' 题。</span><br>' + detail.map(esc).join('<br>');
+
+    if(total){
+      jsText = '// 自动生成，请勿手改。生成时间：' + new Date().toLocaleString() + '\n' +
+               'window.QUIZ_BANK = ' + JSON.stringify(items) + ';\n';
+      dl.disabled = false;
+      dlInfo.textContent = '文件约 ' + Math.round(jsText.length/1024) + ' KB';
+      var first = items[0];
+      preview.innerHTML = '<b>' + esc(first.type) + '</b> ' + esc(first.question) +
+        '<br>' + first.options.map(function(o){ return esc(o.key) + '. ' + esc(o.text); }).join('<br>') +
+        '<br>答案：' + esc(first.answer) +
+        '<br><br><span style="color:#6b7280">（共 ' + total + ' 题，仅预览第 1 题）</span>';
+    } else {
+      preview.textContent = '没有解析到题目，请检查 Excel 是否有“题目”列。';
+      dlInfo.textContent = '';
+    }
+  }
+
+  dl.addEventListener('click', function(){
+    if(!jsText) return;
+    var blob = new Blob([jsText], {type:'application/javascript;charset=utf-8'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'questions.js';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
+  });
+})();
+</script>
+</body>
+</html>
