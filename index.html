@@ -1,1 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>信贷人员持证上岗考试题库 · 搜题</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #ffffff; --text: #1f2328; --muted: #6b7280;
+    --line: #e5e7eb; --brand: #1a73e8; --brand-dark: #1256b3;
+    --mark: #ffe58f; --ok: #16a34a; --ok-bg: #e9f7ee;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.65;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+                 "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(255,255,255,.94);
+    backdrop-filter: saturate(180%) blur(12px);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 16px 10px;
+  }
+  .title { font-size: 15px; font-weight: 600; margin: 0 0 10px; letter-spacing: .2px; }
+  .title small { color: var(--muted); font-weight: 400; margin-left: 8px; font-size: 12px; }
+  .searchbar { display: flex; gap: 8px; align-items: center; }
+  #q {
+    flex: 1; min-width: 0; height: 42px; padding: 0 14px; font-size: 15px;
+    border: 1px solid var(--line); border-radius: 10px; background: #fff;
+    color: var(--text); outline: none; transition: border-color .15s, box-shadow .15s;
+  }
+  #q:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(26,115,232,.14); }
+  #q::-webkit-search-cancel-button { display: none; }
+  button {
+    font-family: inherit; font-size: 14px; cursor: pointer; border-radius: 10px;
+    border: 1px solid var(--line); background: #fff; color: var(--text);
+    height: 42px; padding: 0 14px; transition: background .15s, border-color .15s;
+    white-space: nowrap;
+  }
+  button:hover { background: #f0f2f5; }
+  button:active { background: #e6e9ef; }
+  button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  button.primary:hover { background: var(--brand-dark); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .hint {
+    margin-top: 8px; font-size: 12px; color: var(--muted);
+    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  kbd {
+    background: #eef0f3; border: 1px solid var(--line); border-bottom-width: 2px;
+    border-radius: 4px; padding: 0 4px; font-size: 11px; font-family: inherit;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 14px 16px 80px; }
+  .empty { text-align: center; color: var(--muted); padding: 48px 20px; font-size: 14px; }
+  .empty .big { font-size: 34px; display: block; margin-bottom: 12px; opacity: .5; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 16px; margin-bottom: 12px; animation: fade .18s ease-out;
+  }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .card-head { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .tag {
+    font-size: 11px; line-height: 18px; padding: 0 8px; border-radius: 999px;
+    background: #eef2f7; color: #4a5568; border: 1px solid #e2e8f0;
+  }
+  .tag-type { background: #e8f0fe; color: #1256b3; border-color: #d2e3fc; }
+  .tag-sheet { background: #f3e8fd; color: #6b21a8; border-color: #e9d5ff; }
+  .question { font-size: 15.5px; font-weight: 600; margin: 0 0 10px; word-break: break-word; }
+  .options { list-style: none; margin: 0 0 10px; padding: 0; }
+  .opt { display: flex; gap: 8px; padding: 5px 8px; border-radius: 8px; margin-bottom: 2px; word-break: break-word; }
+  .opt .letter {
+    flex: none; width: 20px; height: 20px; line-height: 20px; text-align: center;
+    border-radius: 50%; background: #eef0f3; color: var(--muted);
+    font-size: 12px; font-weight: 600; margin-top: 2px;
+  }
+  .opt.correct { background: var(--ok-bg); }
+  .opt.correct .letter { background: var(--ok); color: #fff; }
+  .opt.correct .text { color: #14532d; font-weight: 600; }
+  .answer {
+    font-size: 14px; color: #0f172a; background: #f7f9fc; border-left: 3px solid var(--brand);
+    padding: 7px 10px; border-radius: 0 8px 8px 0; word-break: break-word;
+  }
+  .answer strong { color: var(--ok); font-size: 15px; letter-spacing: .5px; }
+  mark {
+    background: var(--mark); color: inherit; padding: 0 1px;
+    border-radius: 3px; box-shadow: 0 0 0 2px rgba(255,229,143,.5);
+  }
+  .modal {
+    position: fixed; inset: 0; z-index: 100; background: rgba(15,23,42,.85);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal[hidden] { display: none; }
+  .modal-inner {
+    width: 100%; max-width: 640px; background: #fff; border-radius: 14px;
+    overflow: hidden; max-height: 92vh; display: flex; flex-direction: column;
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; border-bottom: 1px solid var(--line);
+    font-weight: 600; font-size: 14px;
+  }
+  .icon-btn { height: 30px; width: 30px; padding: 0; border-radius: 8px; font-size: 15px; line-height: 1; }
+  .video-wrap {
+    background: #000; position: relative; aspect-ratio: 4 / 3;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #camVideo { width: 100%; height: 100%; object-fit: contain; }
+  .modal-actions { padding: 12px 14px; display: flex; gap: 10px; }
+  .modal-actions .primary { flex: 1; }
+  .ocr-status { padding: 0 14px 14px; font-size: 13px; color: var(--muted); min-height: 20px; }
+  @media (max-width: 520px) {
+    header { padding: 10px 12px 8px; }
+    main { padding: 12px 12px 70px; }
+    .title { font-size: 14px; }
+    #q { font-size: 16px; }
+    button { padding: 0 10px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
 
+<header>
+  <h1 class="title">信贷人员持证上岗考试题库<small id="bankInfo"></small></h1>
+  <div class="searchbar">
+    <input id="q" type="search" inputmode="search" autocomplete="off" autocorrect="off"
+           autocapitalize="off" spellcheck="false"
+           placeholder="输入题干中连续几个字，如：银行承兑汇票背书转让">
+    <button id="clearBtn" type="button" title="清空">清空</button>
+    <button id="camBtn" type="button" title="拍照搜题">📷 拍题</button>
+  </div>
+  <div class="hint">
+    <span>提示：输入的字越多，结果越唯一；按 <kbd>/</kbd> 快速聚焦</span>
+    <span id="resultInfo"></span>
+  </div>
+</header>
+
+<main id="results">
+  <div class="empty">
+    <span class="big">🔍</span>
+    输入题目中的连续文字即可搜索题库
+  </div>
+</main>
+
+<div class="modal" id="camModal" hidden>
+  <div class="modal-inner">
+    <div class="modal-head">
+      <span>拍照搜题（OCR 识别）</span>
+      <button class="icon-btn" id="closeCamBtn" type="button" aria-label="关闭">✕</button>
+    </div>
+    <div class="video-wrap">
+      <video id="camVideo" playsinline muted autoplay></video>
+    </div>
+    <canvas id="camCanvas" hidden></canvas>
+    <div class="modal-actions">
+      <button class="primary" id="shootBtn" type="button">拍照识别</button>
+    </div>
+    <div class="ocr-status" id="ocrStatus">将题目置于取景框内，光线充足、尽量对准文字。</div>
+  </div>
+</div>
+
+<script src="data/questions.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
